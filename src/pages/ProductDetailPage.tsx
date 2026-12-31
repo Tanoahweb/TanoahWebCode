@@ -756,6 +756,7 @@ export const ProductDetailPage: React.FC = () => {
   const handleBuyNow = () => {
     if (isOutOfStock || !activeVariant) return;
     addToCart(product, activeVariant, quantity);
+    trackAddToCart(product, activeVariant, quantity);
     navigate('/checkout');
   };
 
@@ -1093,6 +1094,25 @@ export const ProductDetailPage: React.FC = () => {
       ])
     : undefined;
   const combinedJsonLd = productJsonLd && breadcrumbJsonLd ? [productJsonLd, breadcrumbJsonLd] : productJsonLd;
+  const ogVariant = activeVariant || product?.variants?.[0];
+  const ogPriceNum = Number(
+    ogVariant?.sale_price ??
+      ogVariant?.price ??
+      product?.sale_price ??
+      product?.base_price ??
+      0
+  );
+  const ogProductMeta = product
+    ? {
+        retailerItemId: ogVariant?.id || product.id,
+        itemGroupId: product.id,
+        priceAmount: Number.isFinite(ogPriceNum) ? ogPriceNum.toFixed(2) : '0.00',
+        currency: 'INR',
+        availability: (!isOutOfStock ? 'in stock' : 'out of stock') as 'in stock' | 'out of stock',
+        condition: 'new' as const,
+        brand: product.brand || 'TANOAH',
+      }
+    : undefined;
 
   return (
     <div className="w-full bg-white font-poppins min-h-screen pb-20 lg:pb-0">
@@ -1105,6 +1125,7 @@ export const ProductDetailPage: React.FC = () => {
           type="product"
           noindex={productMeta.isNoindex}
           jsonLd={combinedJsonLd}
+          productMeta={ogProductMeta}
         />
       )}
       {/* Breadcrumb Navigation */}

@@ -143,6 +143,29 @@ export const onRequest: PagesFunction<Env> = async (context) => {
 
   let html = await response.text();
 
+  // Fetch optional Meta Domain Verification token (non-blocking) for Meta crawlers
+  let metaDomainVerificationTag = '';
+  try {
+    const settingsRes = await fetch(
+      `${supabaseUrl}/rest/v1/store_settings?select=seo_config&limit=1`,
+      {
+        headers: {
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+        },
+      }
+    );
+    if (settingsRes.ok) {
+      const settingsRows = (await settingsRes.json()) as any[];
+      const token = settingsRows?.[0]?.seo_config?.meta_domain_verification;
+      if (typeof token === 'string' && token.trim()) {
+        metaDomainVerificationTag = `\n    <meta name="facebook-domain-verification" content="${escapeHtml(token.trim())}" />`;
+      }
+    }
+  } catch {
+    // Non-blocking settings lookup failure
+  }
+
   try {
     // Case A: Product Detail Page (/products/:slug)
     const productMatch = pathname.match(/^\/products\/([^\/]+)$/);
@@ -174,18 +197,36 @@ export const onRequest: PagesFunction<Env> = async (context) => {
             prod.images?.[0]?.image_url ||
             `${CANONICAL_DOMAIN}/Assets/brand/tanoah-social-share.jpg`;
           const fullImgUrl = primaryImg.startsWith('http') ? primaryImg : `${CANONICAL_DOMAIN}${primaryImg}`;
-          const price = (prod.sale_price ?? prod.base_price ?? 0).toFixed(2);
-          const inStock = (prod.variants || []).some((v: any) => (v.stock_quantity ?? 1) > 0);
+          const activeVariants = (prod.variants || []).filter((v: any) => v.is_active !== false);
+          const primaryVariant =
+            activeVariants.find((v: any) => (v.stock_quantity ?? 0) > 0) ||
+            activeVariants[0] ||
+            prod.variants?.[0];
+          const retailerItemId = primaryVariant?.id || prod.id;
+          const variantPrice =
+            primaryVariant?.sale_price ??
+            primaryVariant?.price ??
+            prod.sale_price ??
+            prod.base_price ??
+            0;
+          const price = Number(variantPrice).toFixed(2);
+          const inStock = primaryVariant
+            ? (primaryVariant.stock_quantity ?? 0) > 0
+            : (prod.variants || []).some((v: any) => (v.stock_quantity ?? 1) > 0);
+          const availabilityText = inStock ? 'in stock' : 'out of stock';
+          const brandName = prod.brand || 'TANOAH';
 
           // Build Product JSON-LD
           const productJsonLd = {
             '@context': 'https://schema.org',
             '@type': 'Product',
+            productID: retailerItemId,
+            inProductGroupWithID: prod.id,
             name: prod.title,
             description: pageDesc,
             image: [fullImgUrl],
-            sku: prod.variants?.[0]?.sku || `TAN-${prod.slug.toUpperCase()}`,
-            brand: { '@type': 'Brand', name: 'TANOAH' },
+            sku: primaryVariant?.sku || `TAN-${prod.slug.toUpperCase()}`,
+            brand: { '@type': 'Brand', name: brandName },
             offers: {
               '@type': 'Offer',
               url: canonicalUrl,
@@ -193,12 +234,12 @@ export const onRequest: PagesFunction<Env> = async (context) => {
               price,
               itemCondition: 'https://schema.org/NewCondition',
               availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-              seller: { '@type': 'Organization', name: 'TANOAH' },
+              seller: { '@type': 'Organization', name: brandName },
             },
           };
 
-          // SSR Meta Tags & Structured Data Injection
-          const headInjection = `
+          // SSR Meta Tags, Meta Commerce Microdata & Structured Data Injection
+          const headInjection = `${metaDomainVerificationTag}
     <title>${escapeHtml(pageTitle)}</title>
     <meta name="description" content="${escapeHtml(pageDesc)}" />
     <link rel="canonical" href="${canonicalUrl}" />
@@ -208,6 +249,13 @@ export const onRequest: PagesFunction<Env> = async (context) => {
     <meta property="og:image" content="${fullImgUrl}" />
     <meta property="og:url" content="${canonicalUrl}" />
     <meta property="og:site_name" content="TANOAH" />
+    <meta property="product:retailer_item_id" content="${escapeHtml(retailerItemId)}" />
+    <meta property="product:item_group_id" content="${escapeHtml(prod.id)}" />
+    <meta property="product:brand" content="${escapeHtml(brandName)}" />
+    <meta property="product:availability" content="${availabilityText}" />
+    <meta property="product:condition" content="new" />
+    <meta property="product:price:amount" content="${price}" />
+    <meta property="product:price:currency" content="INR" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(pageTitle)}" />
     <meta name="twitter:description" content="${escapeHtml(pageDesc)}" />
@@ -288,7 +336,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
           const canonicalUrl = `${CANONICAL_DOMAIN}/collections/${col.slug}`;
           const banner = col.banner_image || `${CANONICAL_DOMAIN}/Assets/brand/tanoah-social-share.jpg`;
 
-          const headInjection = `
+          const headInjection = `${metaDomainVerificationTag}
     <title>${escapeHtml(pageTitle)}</title>
     <meta name="description" content="${escapeHtml(pageDesc)}" />
     <link rel="canonical" href="${canonicalUrl}" />
@@ -339,7 +387,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
             publisher: { '@type': 'Organization', name: 'TANOAH', logo: { '@type': 'ImageObject', url: `${CANONICAL_DOMAIN}/Assets/brand/tanoah-logo.svg` } },
           };
 
-          const headInjection = `
+          const headInjection = `${metaDomainVerificationTag}
     <title>${escapeHtml(pageTitle)}</title>
     <meta name="description" content="${escapeHtml(pageDesc)}" />
     <link rel="canonical" href="${canonicalUrl}" />
@@ -388,7 +436,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
       },
     };
 
-    html = html.replace('</head>', `    <script type="application/ld+json">${JSON.stringify(defaultJsonLd)}</script>\n  </head>`);
+    html = html.replace('</head>', `${metaDomainVerificationTag}\n    <script type="application/ld+json">${JSON.stringify(defaultJsonLd)}</script>\n  </head>`);
     return new Response(html, { status: 200, headers: response.headers });
   } catch {
     return response;

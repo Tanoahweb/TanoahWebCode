@@ -6,6 +6,8 @@ export interface StoreSEOConfig {
   bing_site_verification: string;
   ga4_measurement_id: string;
   meta_pixel_id: string;
+  meta_domain_verification?: string;
+  meta_catalog_id?: string;
   default_social_image: string;
   social_links: {
     instagram?: string;

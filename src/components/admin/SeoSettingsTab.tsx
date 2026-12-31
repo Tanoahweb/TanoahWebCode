@@ -111,6 +111,11 @@ export const SeoSettingsTab: React.FC = () => {
       description: 'Automated RSS 2.0 XML feed formatted for Google Shopping & Merchant Center campaigns in INR.',
       url: `${canonicalDomain}/feeds/google-products.xml`,
     },
+    {
+      title: 'Meta Commerce Manager Product Feed',
+      description: 'Variant-level RSS 2.0 XML catalog feed (grouped by item_group_id) for Facebook & Instagram Shops and Advantage+ Catalog Ads. IDs match Meta Pixel content_ids 1:1.',
+      url: `${canonicalDomain}/feeds/meta-products.xml`,
+    },
   ];
 
   return (
@@ -186,7 +191,7 @@ export const SeoSettingsTab: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-1.5">
             <label className="block text-[11px] font-semibold text-black uppercase">
               Google Site Verification Code
@@ -218,6 +223,22 @@ export const SeoSettingsTab: React.FC = () => {
               Verifies ownership for Microsoft Bing and Yahoo search engines.
             </span>
           </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-semibold text-black uppercase">
+              Meta Domain Verification Code
+            </label>
+            <input
+              type="text"
+              value={seoConfig.meta_domain_verification || ''}
+              onChange={(e) => setSeoConfig({ ...seoConfig, meta_domain_verification: e.target.value.trim() })}
+              placeholder="e.g. facebook-domain-verification token"
+              className="w-full p-2.5 bg-white border border-[#E7E7E7] rounded-[4px] text-xs font-mono focus:outline-none focus:border-[#3F3F8F]"
+            />
+            <span className="text-[10px] text-[#888888] block">
+              Paste only the <code className="font-mono text-black">content</code> token from Meta Business Settings → Brand Safety → Domains. Served automatically to Meta crawlers.
+            </span>
+          </div>
         </div>
       </div>
 
@@ -233,7 +254,7 @@ export const SeoSettingsTab: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-1.5">
             <label className="block text-[11px] font-semibold text-black uppercase">
               Google Analytics 4 / GTM ID
@@ -255,10 +276,49 @@ export const SeoSettingsTab: React.FC = () => {
               type="text"
               value={seoConfig.meta_pixel_id}
               onChange={(e) => setSeoConfig({ ...seoConfig, meta_pixel_id: e.target.value.trim() })}
-              placeholder="e.g. 123456789012345"
+              placeholder="e.g. 1773333861029478"
               className="w-full p-2.5 bg-white border border-[#E7E7E7] rounded-[4px] text-xs font-mono focus:outline-none focus:border-[#3F3F8F]"
             />
+            <span className="text-[10px] text-[#888888] block">
+              Base Pixel snippet is installed in <code className="font-mono text-black">index.html</code>. Update both if changing IDs.
+            </span>
           </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-semibold text-black uppercase">
+              Meta Commerce Catalog ID
+            </label>
+            <input
+              type="text"
+              value={seoConfig.meta_catalog_id || ''}
+              onChange={(e) => setSeoConfig({ ...seoConfig, meta_catalog_id: e.target.value.trim() })}
+              placeholder="Optional reference ID from Commerce Manager"
+              className="w-full p-2.5 bg-white border border-[#E7E7E7] rounded-[4px] text-xs font-mono focus:outline-none focus:border-[#3F3F8F]"
+            />
+            <span className="text-[10px] text-[#888888] block">
+              Saved for quick reference alongside your catalog feed URL below.
+            </span>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-[4px] bg-[#F7F7FC] border border-[#D5D5ED] space-y-2">
+          <p className="text-[11px] font-semibold text-[#3F3F8F] uppercase tracking-wider flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Meta Commerce Manager Quick Setup</span>
+          </p>
+          <ol className="list-decimal list-inside text-[11px] text-[#444444] space-y-1 leading-relaxed">
+            <li>
+              Copy the <strong className="text-black">Meta Commerce Manager Product Feed</strong> URL below and paste it under{' '}
+              <span className="font-medium text-black">Commerce Manager → Catalog → Data Sources → Data Feed (Scheduled feed)</span>.
+            </li>
+            <li>
+              Connect Pixel / Dataset <code className="font-mono text-[#3F3F8F]">{seoConfig.meta_pixel_id || '1773333861029478'}</code> as the catalog&apos;s{' '}
+              <span className="font-medium text-black">Event Source</span> — Pixel <code className="font-mono text-black">content_ids</code> match <code className="font-mono text-black">g:id</code> (variant ID) 1:1.
+            </li>
+            <li>
+              (Optional) Verify <code className="font-mono text-black">{canonicalDomain}</code> by pasting your Meta Domain Verification token above and clicking <span className="font-medium text-black">Save SEO Settings</span>.
+            </li>
+          </ol>
         </div>
       </div>
 

@@ -12,7 +12,9 @@ export const DEFAULT_SEO_CONFIG: StoreSEOConfig = {
   google_site_verification: '',
   bing_site_verification: '',
   ga4_measurement_id: 'G-532HY0E88B',
-  meta_pixel_id: '',
+  meta_pixel_id: '1773333861029478',
+  meta_domain_verification: '',
+  meta_catalog_id: '',
   default_social_image: 'https://tanoah.com/Assets/brand/tanoah-social-share.jpg',
   social_links: {
     instagram: 'https://www.instagram.com/_tanoah_/',
@@ -284,13 +286,20 @@ export function generateProductJsonLd(
   const currentPrice = (product.sale_price ?? product.base_price).toFixed(2);
   const compareAtPrice = product.compare_at_price ? product.compare_at_price.toFixed(2) : undefined;
 
+  const primaryVariant =
+    (product.variants || []).find((v) => v.is_active !== false && (v.stock_quantity ?? 0) > 0) ||
+    (product.variants || []).find((v) => v.is_active !== false) ||
+    product.variants?.[0];
+
   const schema: Record<string, any> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
+    productID: primaryVariant?.id || product.id,
+    inProductGroupWithID: product.id,
     name: product.title,
     description: truncateDescription(product.short_description || product.description || product.title, 300),
     image: images.length > 0 ? images : undefined,
-    sku: product.variants?.[0]?.sku || `TAN-${product.slug.toUpperCase()}`,
+    sku: primaryVariant?.sku || `TAN-${product.slug.toUpperCase()}`,
     brand: {
       '@type': 'Brand',
       name: 'TANOAH',

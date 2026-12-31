@@ -7,6 +7,7 @@ import { useWishlistStore } from '../../store/useWishlistStore';
 import { formatPrice, calculateDiscountPercentage, computeProductPricing } from '../../utils/formatters';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
+import { trackAddToCart } from '../../services/analytics';
 
 export const QuickViewModal: React.FC = () => {
   const { quickViewProduct, closeQuickView, addToast } = useUIStore();
@@ -71,6 +72,7 @@ export const QuickViewModal: React.FC = () => {
     }
 
     addToCart(quickViewProduct, activeVariant, quantity);
+    trackAddToCart(quickViewProduct, activeVariant, quantity);
     closeQuickView();
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     if (!isMobile) {

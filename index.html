@@ -22,6 +22,29 @@
       gtag('config', 'G-532HY0E88B');
     </script>
     
+    <!-- Performance & Latency Optimization for Meta Pixel -->
+    <link rel="preconnect" href="https://connect.facebook.net" />
+    <link rel="dns-prefetch" href="https://connect.facebook.net" />
+    <link rel="preconnect" href="https://www.facebook.com" />
+
+    <!-- Meta Pixel Code -->
+    <script>
+      !function(f,b,e,v,n,t,s)
+      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+      n.queue=[];t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t,s)}(window, document,'script',
+      'https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', '1773333861029478');
+      if (!window.location.pathname.startsWith('/admin')) {
+        fbq('track', 'PageView');
+        window.__metaInitialPageViewTracked = true;
+      }
+    </script>
+    <!-- End Meta Pixel Code -->
+
     <!-- Preconnect to Google Fonts for Poppins, Cinzel, and Playfair Display -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -109,6 +132,12 @@
     </style>
   </head>
   <body class="bg-[#FFFFFF] text-[#000000] font-poppins antialiased selection:bg-[#3F3F8F] selection:text-white">
+    <!-- Meta Pixel Code (noscript fallback) -->
+    <noscript><img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=1773333861029478&ev=PageView&noscript=1"
+    /></noscript>
+    <!-- End Meta Pixel Code (noscript fallback) -->
+
     <!-- Initial Luxury Brand Preloader -->
     <div id="app-preloader" aria-hidden="true">
       <div class="preloader-inner">

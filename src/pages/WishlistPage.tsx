@@ -6,6 +6,7 @@ import { useCartStore } from '../store/useCartStore';
 import { useUIStore } from '../store/useUIStore';
 import { ProductCard } from '../components/product/ProductCard';
 import { Button } from '../components/common/Button';
+import { trackAddToCart } from '../services/analytics';
 
 export const WishlistPage: React.FC = () => {
   const { items, clearWishlist } = useWishlistStore();
@@ -16,6 +17,7 @@ export const WishlistPage: React.FC = () => {
     items.forEach((p) => {
       if (p.variants[0]) {
         addToCart(p, p.variants[0], 1);
+        trackAddToCart(p, p.variants[0], 1);
       }
     });
     clearWishlist();

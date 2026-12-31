@@ -1,6 +1,16 @@
 import React, { useEffect } from 'react';
 import { DEFAULT_CANONICAL_DOMAIN, DEFAULT_SEO_CONFIG } from '@/services/seoEngine';
 
+export interface ProductOpenGraphMeta {
+  retailerItemId: string;
+  itemGroupId: string;
+  priceAmount: string;
+  currency?: string;
+  availability: 'in stock' | 'out of stock';
+  condition?: 'new' | 'used' | 'refurbished';
+  brand?: string;
+}
+
 interface SEOHeadProps {
   title?: string;
   description?: string;
@@ -9,12 +19,14 @@ interface SEOHeadProps {
   type?: 'website' | 'product' | 'article';
   noindex?: boolean;
   jsonLd?: Record<string, any> | Record<string, any>[];
+  productMeta?: ProductOpenGraphMeta;
 }
 
 /**
  * Robust Client-Side SEO Management Component
  * Automatically synchronizes document title, meta descriptions, canonical URLs,
- * OpenGraph, Twitter Cards, robots indexing directives, and Schema.org JSON-LD structured data.
+ * OpenGraph, Meta Commerce product tags, Twitter Cards, robots indexing directives,
+ * and Schema.org JSON-LD structured data.
  */
 export const SEOHead: React.FC<SEOHeadProps> = ({
   title,
@@ -24,6 +36,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
   type = 'website',
   noindex = false,
   jsonLd,
+  productMeta,
 }) => {
   useEffect(() => {
     // 1. Title
@@ -73,13 +86,37 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     setMetaTag('property', 'og:image', finalImage);
     setMetaTag('property', 'og:site_name', 'TANOAH');
 
-    // 6. Twitter Card tags
+    // 6. Meta Commerce Manager Product OpenGraph Tags
+    const productOgProps = [
+      'product:retailer_item_id',
+      'product:item_group_id',
+      'product:brand',
+      'product:availability',
+      'product:condition',
+      'product:price:amount',
+      'product:price:currency',
+    ];
+    if (productMeta) {
+      setMetaTag('property', 'product:retailer_item_id', productMeta.retailerItemId);
+      setMetaTag('property', 'product:item_group_id', productMeta.itemGroupId);
+      setMetaTag('property', 'product:brand', productMeta.brand || 'TANOAH');
+      setMetaTag('property', 'product:availability', productMeta.availability);
+      setMetaTag('property', 'product:condition', productMeta.condition || 'new');
+      setMetaTag('property', 'product:price:amount', productMeta.priceAmount);
+      setMetaTag('property', 'product:price:currency', productMeta.currency || 'INR');
+    } else {
+      productOgProps.forEach((prop) => {
+        document.querySelector(`meta[property="${prop}"]`)?.remove();
+      });
+    }
+
+    // 7. Twitter Card tags
     setMetaTag('name', 'twitter:card', 'summary_large_image');
     setMetaTag('name', 'twitter:title', finalTitle);
     setMetaTag('name', 'twitter:description', finalDesc);
     setMetaTag('name', 'twitter:image', finalImage);
 
-    // 7. Schema.org JSON-LD Structured Data
+    // 8. Schema.org JSON-LD Structured Data
     const scriptId = 'tanoah-structured-data';
     let scriptEl = document.getElementById(scriptId) as HTMLScriptElement | null;
     if (jsonLd) {
@@ -97,7 +134,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     return () => {
       // Optional cleanup on unmount if needed
     };
-  }, [title, description, canonical, image, type, noindex, jsonLd]);
+  }, [title, description, canonical, image, type, noindex, jsonLd, productMeta]);
 
   return null;
 };

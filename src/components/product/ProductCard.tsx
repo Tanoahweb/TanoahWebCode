@@ -8,6 +8,7 @@ import { useCartStore } from '../../store/useCartStore';
 import { useUIStore } from '../../store/useUIStore';
 import { Badge } from '../common/Badge';
 import { ProductImage } from '../common/ProductImage';
+import { trackAddToCart } from '../../services/analytics';
 
 interface ProductCardProps {
   product: Product;
@@ -135,6 +136,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       return;
     }
     addToCart(product, firstInStockVariant, 1);
+    trackAddToCart(product, firstInStockVariant, 1);
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     if (!isMobile) {
       addToast({

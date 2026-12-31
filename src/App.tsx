@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AnnouncementBar } from './components/layout/AnnouncementBar';
 import { Header } from './components/layout/Header';
@@ -91,15 +91,27 @@ const AppContent: React.FC = () => {
       .catch(() => {});
   }, [initialize]);
 
-  // Google Analytics 4: SPA Virtual Pageview Tracking
+  // GA4 & Meta Pixel: SPA Virtual Pageview Tracking
+  const isInitialRouteRef = useRef(true);
   useEffect(() => {
     // Exclude internal admin dashboard visits from customer analytics
-    if (isAdminRoute) return;
+    if (isAdminRoute) {
+      isInitialRouteRef.current = false;
+      return;
+    }
+
+    // Avoid firing a duplicate Meta PageView on initial load when index.html already sent it
+    const shouldSkipMeta =
+      isInitialRouteRef.current &&
+      typeof window !== 'undefined' &&
+      Boolean(window.__metaInitialPageViewTracked);
+
+    isInitialRouteRef.current = false;
 
     // Small delay ensures child pages and SEOHead have updated document.title
     const timer = setTimeout(() => {
       const fullPath = location.pathname + location.search;
-      trackPageView(fullPath, document.title);
+      trackPageView(fullPath, document.title, { skipMeta: shouldSkipMeta });
     }, 120);
 
     return () => clearTimeout(timer);
