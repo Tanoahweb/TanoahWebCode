@@ -1,17 +1,27 @@
 ﻿export type OfferPopupFrequency = 'once_per_session' | 'once_per_day' | 'always';
 export type OfferPopupButtonAction = 'apply_coupon' | 'redirect' | 'copy_only';
+export type OfferPopupTemplate = 'standard' | 'image_only';
 
 export interface OfferPopupConfig {
   // Master switch
   isEnabled: boolean;
 
+  // Template selection ('standard' = original layout, 'image_only' = dedicated 4:3 desktop / 4:5 mobile picture popup)
+  activeTemplate?: OfferPopupTemplate;
+
   // Trigger & Timing
   delaySeconds: number;
   frequency: OfferPopupFrequency;
 
-  // Media
+  // Media (Standard Template)
   imageUrl: string;
   imageAlt: string;
+
+  // Media & Link (Image-Only Template)
+  imageOnlyDesktopUrl?: string;
+  imageOnlyMobileUrl?: string;
+  imageOnlyAlt?: string;
+  imageOnlyRedirectUrl?: string;
 
   // Content
   badgeText: string;
@@ -43,11 +53,17 @@ export interface OfferPopupConfig {
 
 export const DEFAULT_OFFER_POPUP_CONFIG: OfferPopupConfig = {
   isEnabled: true,
+  activeTemplate: 'standard',
   delaySeconds: 3,
   frequency: 'once_per_session',
 
   imageUrl: 'https://pub-b84a76f2249d43fa80197c7320ff268e.r2.dev/offers/special-offer-portrait.jpg',
   imageAlt: 'Special Offer - Linen Apparel',
+
+  imageOnlyDesktopUrl: '',
+  imageOnlyMobileUrl: '',
+  imageOnlyAlt: 'Special Offer',
+  imageOnlyRedirectUrl: '',
 
   badgeText: 'LIMITED TIME',
   subtitleText: 'SPECIAL OFFER',

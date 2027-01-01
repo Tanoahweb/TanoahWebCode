@@ -5,11 +5,12 @@ import { useCartStore } from '../../store/useCartStore';
 import { useUIStore } from '../../store/useUIStore';
 import { api } from '../../services/api';
 import { validateEmail } from '../../utils/validation';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getLenis } from '../../animations/smoothScroll';
 
 export const OfferPopup: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const {
     config,
     isOpen,
@@ -155,6 +156,90 @@ export const OfferPopup: React.FC = () => {
   const handleDismiss = () => {
     dismissPopup();
   };
+
+  // Dedicated Template 2: Image-Only Popup (4:3 desktop / 4:5 mobile + optional click-through URL)
+  if (config.activeTemplate === 'image_only') {
+    const desktopImg = config.imageOnlyDesktopUrl?.trim() || config.imageOnlyMobileUrl?.trim() || '';
+    const mobileImg = config.imageOnlyMobileUrl?.trim() || config.imageOnlyDesktopUrl?.trim() || '';
+    if (!desktopImg && !mobileImg) return null;
+
+    const redirectUrl = config.imageOnlyRedirectUrl?.trim() || '';
+    const isClickable = Boolean(redirectUrl);
+
+    const handleImageClick = () => {
+      if (!redirectUrl) return;
+      dismissPopup();
+      if (/^https?:\/\//i.test(redirectUrl)) {
+        window.open(redirectUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        navigate(redirectUrl.startsWith('/') ? redirectUrl : `/${redirectUrl}`);
+      }
+    };
+
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        data-lenis-prevent="true"
+        className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-sm animate-fade-in select-none"
+        onWheel={(e) => e.stopPropagation()}
+        onTouchMove={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            handleDismiss();
+          }
+        }}
+      >
+        <div
+          data-lenis-prevent="true"
+          className="relative w-full max-w-[380px] md:max-w-[680px] bg-[#F5F2ED] rounded-2xl md:rounded-3xl shadow-2xl overflow-hidden transition-all transform animate-scale-up"
+          onWheel={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Floating Close Button */}
+          <button
+            type="button"
+            onClick={handleDismiss}
+            aria-label="Close offer popup"
+            className="absolute top-3 right-3 z-20 p-2 bg-white/90 hover:bg-white text-neutral-800 hover:text-black rounded-full shadow-md transition-all cursor-pointer"
+          >
+            <X className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
+
+          <div
+            onClick={isClickable ? handleImageClick : undefined}
+            role={isClickable ? 'link' : undefined}
+            tabIndex={isClickable ? 0 : undefined}
+            onKeyDown={
+              isClickable
+                ? (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleImageClick();
+                    }
+                  }
+                : undefined
+            }
+            className={`relative w-full aspect-[4/5] md:aspect-[4/3] max-h-[85vh] overflow-hidden ${
+              isClickable ? 'cursor-pointer' : ''
+            }`}
+          >
+            <picture className="block w-full h-full">
+              {mobileImg && mobileImg !== desktopImg && (
+                <source media="(max-width: 767px)" srcSet={mobileImg} />
+              )}
+              <img
+                src={desktopImg}
+                alt={config.imageOnlyAlt || config.imageAlt || 'Special Offer'}
+                className="w-full h-full object-cover object-center"
+              />
+            </picture>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const hasImage = Boolean(config.showImage && config.imageUrl);
 

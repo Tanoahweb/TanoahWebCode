@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import {
   Save,
   RotateCcw,
@@ -15,11 +15,16 @@ import {
   Upload,
   AlertCircle,
   HelpCircle,
+  Info,
+  Image as ImageIcon,
+  LayoutTemplate,
+  Link as LinkIcon,
 } from 'lucide-react';
 import { useOfferPopupStore } from '../../store/useOfferPopupStore';
 import { useUIStore } from '../../store/useUIStore';
 import { Button } from '../common/Button';
-import { OfferPopupConfig } from '../../types';
+import { SingleImageDropzone } from '../common/SingleImageDropzone';
+import { OfferPopupConfig, OfferPopupTemplate } from '../../types';
 
 export const OfferPopupSettingsTab: React.FC = () => {
   const { config, saveConfig, resetToDefaults, openPopup } = useOfferPopupStore();
@@ -28,11 +33,41 @@ export const OfferPopupSettingsTab: React.FC = () => {
   const [form, setForm] = useState<OfferPopupConfig>(config);
   const [isSaving, setIsSaving] = useState(false);
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop');
+  const [showSizeInfo, setShowSizeInfo] = useState(false);
+  const sizeInfoRef = useRef<HTMLDivElement>(null);
 
   // Sync form state if store config changes externally
   useEffect(() => {
     setForm(config);
   }, [config]);
+
+  // Close pixel-size info popover on click outside or Escape
+  useEffect(() => {
+    if (!showSizeInfo) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (sizeInfoRef.current && !sizeInfoRef.current.contains(e.target as Node)) {
+        setShowSizeInfo(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowSizeInfo(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showSizeInfo]);
+
+  const activeTemplate: OfferPopupTemplate = form.activeTemplate || 'standard';
+  const isImageOnlyTemplate = activeTemplate === 'image_only';
+  const imageOnlyDesktop = form.imageOnlyDesktopUrl?.trim() || '';
+  const imageOnlyMobile = form.imageOnlyMobileUrl?.trim() || '';
+  const imageOnlyPreviewSrc =
+    previewMode === 'mobile'
+      ? imageOnlyMobile || imageOnlyDesktop
+      : imageOnlyDesktop || imageOnlyMobile;
 
   const handleFieldChange = <K extends keyof OfferPopupConfig>(key: K, value: OfferPopupConfig[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -201,6 +236,263 @@ export const OfferPopupSettingsTab: React.FC = () => {
             </div>
           </div>
 
+          {/* Card 2: Template Selection (Standard vs Image-Only) */}
+          <div className="bg-white p-5 rounded-[4px] border border-[#E7E7E7] shadow-sm space-y-4">
+            <div className="border-b border-[#E7E7E7] pb-2 flex items-center justify-between">
+              <h3 className="font-semibold text-neutral-900 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                <LayoutTemplate className="w-3.5 h-3.5 text-[#3F3F8F]" />
+                Popup Template
+              </h3>
+              <span className="text-[10px] text-neutral-400 font-medium">Choose active layout</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Template 1: Standard */}
+              <button
+                type="button"
+                onClick={() => handleFieldChange('activeTemplate', 'standard')}
+                className={`text-left p-3.5 rounded-[4px] border transition-all cursor-pointer ${
+                  activeTemplate === 'standard'
+                    ? 'border-[#3F3F8F] bg-[#EEEEF8]/60 ring-1 ring-[#3F3F8F]'
+                    : 'border-[#E7E7E7] bg-neutral-50 hover:bg-neutral-100/70'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[11px] text-black">
+                    <Sparkles className="w-3.5 h-3.5 text-[#3F3F8F]" />
+                    Standard Offer Popup
+                  </span>
+                  {activeTemplate === 'standard' && (
+                    <CheckCircle2 className="w-4 h-4 text-[#3F3F8F] shrink-0" />
+                  )}
+                </div>
+                <p className="text-[10px] text-neutral-500 leading-relaxed">
+                  Original split layout with lifestyle image, headline, promo code, email input &amp; visibility toggles.
+                </p>
+              </button>
+
+              {/* Template 2: Image-Only */}
+              <button
+                type="button"
+                onClick={() => handleFieldChange('activeTemplate', 'image_only')}
+                className={`text-left p-3.5 rounded-[4px] border transition-all cursor-pointer ${
+                  activeTemplate === 'image_only'
+                    ? 'border-[#3F3F8F] bg-[#EEEEF8]/60 ring-1 ring-[#3F3F8F]'
+                    : 'border-[#E7E7E7] bg-neutral-50 hover:bg-neutral-100/70'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[11px] text-black">
+                    <ImageIcon className="w-3.5 h-3.5 text-[#3F3F8F]" />
+                    Image-Only Popup
+                  </span>
+                  {activeTemplate === 'image_only' && (
+                    <CheckCircle2 className="w-4 h-4 text-[#3F3F8F] shrink-0" />
+                  )}
+                </div>
+                <p className="text-[10px] text-neutral-500 leading-relaxed">
+                  Clean poster popup with separate uploads for Desktop (4:3) &amp; Mobile (4:5) plus optional click link.
+                </p>
+              </button>
+            </div>
+          </div>
+
+          {isImageOnlyTemplate ? (
+            /* Template 2 Settings: Dedicated Image-Only Popup */
+            <div className="bg-white p-5 rounded-[4px] border border-[#E7E7E7] shadow-sm space-y-5">
+              <div className="border-b border-[#E7E7E7] pb-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-neutral-900 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-[#3F3F8F]" />
+                    Image-Only Popup Uploads
+                  </h3>
+
+                  {/* Pixel Size Info (i) Button & Popover */}
+                  <div ref={sizeInfoRef} className="relative inline-flex items-center">
+                    <button
+                      type="button"
+                      onClick={() => setShowSizeInfo((prev) => !prev)}
+                      aria-label="View recommended pixel dimensions"
+                      aria-expanded={showSizeInfo}
+                      title="Recommended image pixel sizes"
+                      className={`w-5 h-5 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer ${
+                        showSizeInfo
+                          ? 'bg-[#3F3F8F] text-white'
+                          : 'bg-[#EEEEF8] text-[#3F3F8F] hover:bg-[#3F3F8F] hover:text-white'
+                      }`}
+                    >
+                      <Info className="w-3.5 h-3.5" />
+                    </button>
+
+                    {showSizeInfo && (
+                      <div
+                        role="dialog"
+                        aria-label="Recommended image pixel sizes"
+                        className="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 top-7 z-30 w-[290px] sm:w-[340px] bg-white border border-[#D5D5ED] rounded-md shadow-xl p-3.5 text-[11px] text-neutral-700 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
+                          <span className="font-semibold text-[#191846] text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                            <Info className="w-3.5 h-3.5 text-[#3F3F8F]" />
+                            Recommended Pixel Sizes
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setShowSizeInfo(false)}
+                            aria-label="Close pixel size guide"
+                            className="text-neutral-400 hover:text-black p-0.5 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="p-2.5 rounded border bg-[#EEEEF8]/60 border-[#3F3F8F]/30 space-y-2 text-[10px]">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-neutral-700 flex items-center gap-1 font-medium">
+                              <Laptop className="w-3 h-3 text-[#3F3F8F]" /> Desktop (4:3)
+                            </span>
+                            <span className="font-semibold text-black">
+                              1200 × 900 px
+                            </span>
+                          </div>
+                          <div className="text-[9px] text-neutral-500 -mt-1 text-right">
+                            2× Retina: 1600 × 1200 px
+                          </div>
+
+                          <div className="border-t border-[#D5D5ED]/60 pt-2 flex items-center justify-between gap-2">
+                            <span className="text-neutral-700 flex items-center gap-1 font-medium">
+                              <Smartphone className="w-3 h-3 text-[#3F3F8F]" /> Mobile (4:5)
+                            </span>
+                            <span className="font-semibold text-black">
+                              1080 × 1350 px
+                            </span>
+                          </div>
+                          <div className="text-[9px] text-neutral-500 -mt-1 text-right">
+                            Compact option: 800 × 1000 px
+                          </div>
+                        </div>
+
+                        <p className="text-[10px] text-neutral-500 leading-relaxed">
+                          Upload JPG, PNG, or WebP (auto-optimized on upload). Leaving the Mobile image blank automatically uses the Desktop image on mobile screens.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <span className="text-[10px] text-neutral-400 font-medium hidden sm:inline">
+                  4:3 Desktop • 4:5 Mobile
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                {/* Desktop Image (4:3) */}
+                <div className="space-y-2.5 p-3 bg-neutral-50/60 border border-[#E7E7E7] rounded-[4px]">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-900">
+                      <Laptop className="w-3.5 h-3.5 text-[#3F3F8F]" />
+                      Desktop Image
+                    </span>
+                    <span className="text-[9px] font-medium text-neutral-600 bg-white border border-[#E7E7E7] px-1.5 py-0.5 rounded">
+                      4:3 • 1200×900
+                    </span>
+                  </div>
+
+                  <SingleImageDropzone
+                    label=""
+                    value={form.imageOnlyDesktopUrl || ''}
+                    onChange={(url) => handleFieldChange('imageOnlyDesktopUrl', url)}
+                    aspectRatio="4/3"
+                    helperText="Drop or browse 4:3 desktop image (WebP, PNG, JPG)."
+                  />
+
+                  <div>
+                    <label className="block text-[10px] font-semibold text-neutral-600 mb-1">
+                      Or paste Desktop Image URL
+                    </label>
+                    <input
+                      type="text"
+                      value={form.imageOnlyDesktopUrl || ''}
+                      onChange={(e) => handleFieldChange('imageOnlyDesktopUrl', e.target.value)}
+                      placeholder="https://pub-....r2.dev/offers/desktop-4x3.jpg"
+                      className="w-full p-2 border border-[#E7E7E7] rounded-[4px] text-[11px] bg-white focus:border-[#3F3F8F] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Mobile Image (4:5) */}
+                <div className="space-y-2.5 p-3 bg-neutral-50/60 border border-[#E7E7E7] rounded-[4px]">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-neutral-900">
+                      <Smartphone className="w-3.5 h-3.5 text-[#3F3F8F]" />
+                      Mobile Image
+                      <span className="text-[9px] font-normal text-neutral-500">(Optional)</span>
+                    </span>
+                    <span className="text-[9px] font-medium text-neutral-600 bg-white border border-[#E7E7E7] px-1.5 py-0.5 rounded">
+                      4:5 • 1080×1350
+                    </span>
+                  </div>
+
+                  <SingleImageDropzone
+                    label=""
+                    value={form.imageOnlyMobileUrl || ''}
+                    onChange={(url) => handleFieldChange('imageOnlyMobileUrl', url)}
+                    aspectRatio="4/5"
+                    helperText="Drop or browse 4:5 mobile image (WebP, PNG, JPG)."
+                  />
+
+                  <div>
+                    <label className="block text-[10px] font-semibold text-neutral-600 mb-1">
+                      Or paste Mobile Image URL
+                    </label>
+                    <input
+                      type="text"
+                      value={form.imageOnlyMobileUrl || ''}
+                      onChange={(e) => handleFieldChange('imageOnlyMobileUrl', e.target.value)}
+                      placeholder="Optional — defaults to desktop image"
+                      className="w-full p-2 border border-[#E7E7E7] rounded-[4px] text-[11px] bg-white focus:border-[#3F3F8F] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Optional Click-Through Link & Alt Text */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 border-t border-[#E7E7E7]">
+                <div>
+                  <label className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-700 mb-1 mt-3">
+                    <LinkIcon className="w-3 h-3 text-[#3F3F8F]" />
+                    Click-Through URL <span className="font-normal text-neutral-400">(Optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={form.imageOnlyRedirectUrl || ''}
+                    onChange={(e) => handleFieldChange('imageOnlyRedirectUrl', e.target.value)}
+                    placeholder="/collections/all or https://..."
+                    className="w-full p-2 border border-[#E7E7E7] rounded-[4px] text-xs focus:border-[#3F3F8F] focus:outline-none"
+                  />
+                  <p className="text-[10px] text-neutral-400 mt-1">
+                    Leave blank if the popup image should not be clickable.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-700 mb-1 mt-3">
+                    Image Alt Text
+                  </label>
+                  <input
+                    type="text"
+                    value={form.imageOnlyAlt || ''}
+                    onChange={(e) => handleFieldChange('imageOnlyAlt', e.target.value)}
+                    placeholder="Special Offer"
+                    className="w-full p-2 border border-[#E7E7E7] rounded-[4px] text-xs focus:border-[#3F3F8F] focus:outline-none"
+                  />
+                  <p className="text-[10px] text-neutral-400 mt-1">
+                    Short description for accessibility and SEO.
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
           {/* Card 2: Element Visibility Controls ("options set which options want to visible") */}
           <div className="bg-white p-5 rounded-[4px] border border-[#E7E7E7] shadow-sm space-y-4">
             <div className="border-b border-[#E7E7E7] pb-2 flex items-center justify-between">
@@ -415,6 +707,8 @@ export const OfferPopupSettingsTab: React.FC = () => {
               </div>
             </div>
           </div>
+            </>
+          )}
         </div>
 
         {/* Right Column: Sticky Live Interactive Preview (5 cols) */}
@@ -458,7 +752,47 @@ export const OfferPopupSettingsTab: React.FC = () => {
 
             {/* Preview Stage / Frame */}
             <div className="bg-neutral-900/60 backdrop-blur-xs p-4 sm:p-6 rounded-lg flex items-center justify-center min-h-[440px] overflow-hidden">
-              {previewMode === 'desktop' ? (
+              {isImageOnlyTemplate ? (
+                /* Image-Only Template Preview (4:3 Desktop / 4:5 Mobile) */
+                <div
+                  className={`relative bg-[#F5F2ED] rounded-2xl shadow-2xl overflow-hidden ${
+                    previewMode === 'desktop'
+                      ? 'w-full max-w-[440px] aspect-[4/3]'
+                      : 'w-[260px] aspect-[4/5]'
+                  }`}
+                >
+                  <div className="absolute top-2.5 right-2.5 z-10 p-1 text-neutral-800 bg-white/90 rounded-full shadow-sm">
+                    <X className={previewMode === 'desktop' ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
+                  </div>
+
+                  {imageOnlyPreviewSrc ? (
+                    <img
+                      src={imageOnlyPreviewSrc}
+                      alt={form.imageOnlyAlt || 'Special Offer'}
+                      className="w-full h-full object-cover object-center"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center text-neutral-500">
+                      <ImageIcon className="w-8 h-8 text-neutral-300 mb-2" />
+                      <span className="text-[11px] font-semibold text-neutral-600">
+                        Upload {previewMode === 'desktop' ? 'Desktop (4:3)' : 'Mobile (4:5)'} Image
+                      </span>
+                      <span className="text-[10px] text-neutral-400 mt-0.5">
+                        {previewMode === 'desktop'
+                          ? 'Recommended: 1200 × 900 px'
+                          : 'Recommended: 1080 × 1350 px'}
+                      </span>
+                    </div>
+                  )}
+
+                  {form.imageOnlyRedirectUrl?.trim() && (
+                    <div className="absolute bottom-2.5 left-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/65 text-white text-[9px] font-medium backdrop-blur-xs max-w-[85%]">
+                      <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{form.imageOnlyRedirectUrl.trim()}</span>
+                    </div>
+                  )}
+                </div>
+              ) : previewMode === 'desktop' ? (
                 /* Desktop Preview */
                 <div
                   className={`w-full bg-white rounded-2xl shadow-2xl overflow-hidden relative ${
