@@ -429,15 +429,37 @@ export const PolicyPage: React.FC = () => {
             </div>
 
             <div>
-              <h3 className="font-semibold text-black text-sm sm:text-base mb-2">Cookies & Tracking</h3>
-              <p className="mb-2">We use cookies to:</p>
+              <h3 className="font-semibold text-black text-sm sm:text-base mb-2">Cookies, Analytics &amp; Advertising Pixels</h3>
+              <p className="mb-2">We use cookies and similar tracking technologies to:</p>
               <ul className="list-disc pl-5 space-y-1.5 mb-3">
-                <li>Remember your preferences</li>
-                <li>Personalize your shopping experience</li>
-                <li>Analyze website performance</li>
+                <li>Remember your preferences and keep your shopping bag working smoothly</li>
+                <li>Personalize your shopping experience and show relevant products</li>
+                <li>Measure website performance and shopping behavior via <strong>Google Analytics 4</strong></li>
+                <li>Measure advertising performance, attribute website sales, and deliver relevant ads on Facebook and Instagram via the <strong>Meta Pixel</strong></li>
               </ul>
+              <p className="mb-2 text-[#666666]">
+                <strong>Meta Automatic Advanced Matching:</strong> To improve ad measurement accuracy, Meta Pixel may detect information you enter during checkout or account forms (such as email address, phone number, name, city, postal code, and country) and cryptographically hash (SHA-256) it directly in your browser before sharing it with Meta. Raw unhashed form values are not sent through this matching feature.
+              </p>
               <p className="text-[#666666]">
-                You can disable cookies through your browser settings anytime.
+                You can disable cookies through your browser settings anytime. You may also manage personalized ad preferences through{' '}
+                <a
+                  href="https://accountscenter.facebook.com/ad_preferences"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#3F3F8F] underline hover:text-black"
+                >
+                  Meta Ad Preferences
+                </a>{' '}
+                or opt out of Google Analytics via the{' '}
+                <a
+                  href="https://tools.google.com/dlpage/gaoptout"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#3F3F8F] underline hover:text-black"
+                >
+                  Google Analytics Opt-out Browser Add-on
+                </a>
+                .
               </p>
             </div>
 
@@ -450,7 +472,8 @@ export const PolicyPage: React.FC = () => {
               <ul className="list-disc pl-5 space-y-1.5 mb-3">
                 <li>Payment processing</li>
                 <li>Delivery and logistics</li>
-                <li>Email communications and analytics</li>
+                <li>Email communications and analytics (including Google Analytics)</li>
+                <li>Advertising measurement and remarketing (including Meta Platforms / Facebook &amp; Instagram)</li>
               </ul>
               <p className="text-[#666666]">
                 These partners are obligated to protect your data and use it only as necessary.
